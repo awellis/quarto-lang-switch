@@ -5,20 +5,19 @@
 
 library(yaml)
 library(fs)
+library(purrr)
+library(stringr)
+library(cli)
 
-cat("Building translation registry...\n")
+# Source utility functions
+source(file.path(getwd(), "R", "build-translations-utils.R"))
 
-# Get project root (where this script is run from)
+# --- Main script ---
+
+cli_alert_info("Building translation registry...")
+
 project_root <- getwd()
 
-# Find all .qmd files
-qmd_files <- dir_ls(
-  path = project_root,
-  recurse = TRUE,
-  glob = "*.qmd"
-)
-
-# Exclude directories we don't want to process
 exclude_patterns <- c(
   "^_extensions/",
   "^docs/",
@@ -27,66 +26,43 @@ exclude_patterns <- c(
   "^\\.quarto/"
 )
 
-for (pattern in exclude_patterns) {
-  qmd_files <- qmd_files[!grepl(pattern, qmd_files)]
-}
+# Find and filter .qmd files
+qmd_files <- dir_ls(project_root, recurse = TRUE, glob = "*.qmd") |>
+  path_rel(project_root) |>
+  exclude_paths(exclude_patterns) |>
+  discard(\(f) str_detect(f, "\\.de\\.qmd$"))
 
-# Make paths relative
-qmd_files <- path_rel(qmd_files, project_root)
+# Build translation entries
+translations <- qmd_files |>
+  set_names() |>
+  map(\(f) build_translation_entry(f, project_root))
 
-# Build translation pairs
-translations <- list()
+# Use output paths as keys
+names(translations) <- map_chr(translations, "en")
 
-for (f in qmd_files) {
-  # Skip if this is already a .de.qmd file
-  if (grepl("\\.de\\.qmd$", f)) next
-
-  # Get base name and check for German translation
-  base <- sub("\\.qmd$", "", f)
-  de_file <- paste0(base, ".de.qmd")
-
-  # Determine output paths (convert .qmd to .html)
-  en_path <- sub("\\.qmd$", ".html", f)
-  # Handle index files: teaching/index.qmd -> /teaching/
-  en_path <- sub("/index\\.html$", "/", en_path)
-  en_path <- sub("^index\\.html$", "/", en_path)
-  # Ensure leading slash
-  if (!startsWith(en_path, "/")) {
-    en_path <- paste0("/", en_path)
-  }
-
-  de_path <- paste0("/de", en_path)
-
-  # Check if German translation exists
-  has_de <- file_exists(de_file)
-
-  entry <- list(
-    en = en_path,
-    de = if (has_de) de_path else NA_character_
-  )
-
-  translations[[en_path]] <- entry
-
-  if (has_de) {
-    cat(sprintf("  [x] %s -> %s\n", en_path, de_path))
+# Log results
+walk(translations, \(entry) {
+  if (!is.na(entry$de)) {
+    cli_alert_success("{entry$en} -> {entry$de}")
   } else {
-    cat(sprintf("  [ ] %s (no German translation)\n", en_path))
+    cli_alert_warning("{entry$en} (no German translation)")
   }
-}
+})
 
 # Write registry
+n_translated <- sum(map_lgl(translations, \(x) !is.na(x$de)))
 output <- list(
   generated = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
   total_pages = length(translations),
-  translated = sum(sapply(translations, function(x) !is.na(x$de))),
+  translated = n_translated,
   translations = translations
 )
 
 write_yaml(output, "_translations.yml")
 
-cat(sprintf(
-  "\nGenerated _translations.yml:\n  Total pages: %d\n  Translated: %d\n  Missing: %d\n",
-  output$total_pages,
-  output$translated,
-  output$total_pages - output$translated
+cli_alert_success("Generated _translations.yml:")
+cli_bullets(c(
+  " " = "Total pages: {output$total_pages}",
+  " " = "Translated: {output$translated}",
+  " " = "Missing: {output$total_pages - output$translated}"
 ))

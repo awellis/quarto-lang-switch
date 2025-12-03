@@ -1,0 +1,16 @@
+Package: quarto.lang.switch
+Title: Quarto Language Switch Extension Scripts
+Version: 0.1.0
+Description: Build scripts for the Quarto language switch extension.
+License: MIT
+Encoding: UTF-8
+Imports:
+    fs,
+    yaml,
+    stringr,
+    purrr,
+    readr,
+    cli
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
