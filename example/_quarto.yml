@@ -1,0 +1,26 @@
+project:
+  type: website
+  output-dir: docs
+  post-render:
+    - Rscript scripts/render-german.R
+  render:
+    - "*.qmd"
+    - "**/*.de.qmd"
+
+lang: en
+
+website:
+  title: "My Bilingual Site"
+  navbar:
+    left:
+      - text: "Home"
+        href: index.qmd
+      - text: "About"
+        href: about.qmd
+
+filters:
+  - lang-switch
+
+format:
+  html:
+    theme: cosmo

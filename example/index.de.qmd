@@ -1,0 +1,9 @@
+---
+title: "Willkommen"
+lang: de
+translation: /index.html
+---
+
+Willkommen auf meiner zweisprachigen Webseite!
+
+Diese Seite ist auf Deutsch. Klicken Sie auf den Sprachumschalter in der Navigationsleiste, um die englische Version anzuzeigen.

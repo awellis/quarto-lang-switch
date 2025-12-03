@@ -1,0 +1,9 @@
+---
+title: "Welcome"
+lang: en
+translation: /de/index.html
+---
+
+Welcome to my bilingual website!
+
+This page is in English. Click the language switcher in the navbar to view the German version.
