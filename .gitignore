@@ -47,3 +47,8 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+/.luarc.json
+
+# MacOS
+.DS_Store
